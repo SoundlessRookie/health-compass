@@ -2,12 +2,27 @@ import { Stack } from "expo-router";
 import "../../globals.css";
 import React from "react";
 import { StatusBar } from "expo-status-bar";
+import {AuthProvider} from "@/src/utils/authContext";
 
 export default function RootLayout() {
     return (
-        <>
+        <AuthProvider>
             <StatusBar style="auto" />
-            <Stack />
-        </>
-    )
+            <Stack>
+                <Stack.Screen
+                    name="(protected)"
+                    options={{
+                        headerShown: false,
+                        animation: "none",
+                    }}
+                />
+                <Stack.Screen
+                    name="login"
+                    options={{
+                        animation: "none",
+                    }}
+                />
+            </Stack>
+        </AuthProvider>
+    );
 }
