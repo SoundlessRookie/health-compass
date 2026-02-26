@@ -3,7 +3,6 @@ import {
   View,
   Text,
   TextInput,
-  TouchableOpacity,
   StyleSheet,
 } from 'react-native';
 import {
@@ -11,12 +10,15 @@ import {
   loginUser,
   isLoggedIn,
 } from '../storage/storage';
+import { colors, radius, spacing, type } from '../theme/tokens';
+import PrimaryButton from '../components/ui/PrimaryButton';
 
 export default function LoginScreen({ navigation }) {
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [isRegister, setIsRegister] = useState(false);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const checkSession = async () => {
@@ -25,74 +27,83 @@ export default function LoginScreen({ navigation }) {
       }
     };
     checkSession();
-  }, []);
+  }, [navigation]);
 
   const handleSubmit = async () => {
-  if (!name || !password) {
-    setError('Enter name & password');
-    return;
-  }
-
-  if (isRegister) {
-    const success = await registerUser(name, password);
-
-    if (!success) {
-      setError('Username already exists');
+    if (!name || !password) {
+      setError('Enter name and password.');
       return;
     }
 
-    await loginUser(name, password);
-    navigation.replace('Main');
-  } else {
-    const success = await loginUser(name, password);
+    setLoading(true);
+    setError('');
+
+    if (isRegister) {
+      const success = await registerUser(name.trim(), password);
+
+      if (!success) {
+        setLoading(false);
+        setError('Username already exists.');
+        return;
+      }
+
+      await loginUser(name.trim(), password);
+      navigation.replace('Main');
+      return;
+    }
+
+    const success = await loginUser(name.trim(), password);
+    setLoading(false);
 
     if (success) navigation.replace('Main');
-    else setError('Invalid credentials');
-  }
-};
-
+    else setError('Invalid credentials.');
+  };
 
   return (
     <View style={styles.container}>
+      <Text style={styles.kicker}>Wellness Platform</Text>
       <Text style={styles.title}>Health Compass</Text>
-      <Text style={styles.subtitle}>
-        Track your wellness journey
-      </Text>
+      <Text style={styles.subtitle}>Know your patterns. Share the story.</Text>
 
-      <TextInput
-        placeholder="Name"
-        value={name}
-        onChangeText={setName}
-        style={styles.input}
-      />
+      <View style={styles.panel}>
+        <TextInput
+          placeholder="Name"
+          value={name}
+          onChangeText={setName}
+          style={styles.input}
+          autoCapitalize="none"
+          placeholderTextColor={colors.textMuted}
+        />
 
-      <TextInput
-        placeholder="Password"
-        secureTextEntry
-        value={password}
-        onChangeText={setPassword}
-        style={styles.input}
-      />
+        <TextInput
+          placeholder="Password"
+          secureTextEntry
+          value={password}
+          onChangeText={setPassword}
+          style={styles.input}
+          placeholderTextColor={colors.textMuted}
+        />
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      <TouchableOpacity style={styles.button} onPress={handleSubmit}>
-        <Text style={styles.buttonText}>
-          {isRegister ? 'Register' : 'Login'}
+        <PrimaryButton
+          title={loading ? 'Please wait...' : isRegister ? 'Register' : 'Login'}
+          onPress={handleSubmit}
+          disabled={loading}
+        />
+
+        <Text
+          style={styles.switch}
+          onPress={() => {
+            setIsRegister(!isRegister);
+            setError('');
+          }}
+        >
+          {isRegister
+            ? 'Already have an account? Login'
+            : 'New user? Register'}
         </Text>
-      </TouchableOpacity>
-
-      <Text
-        style={styles.switch}
-        onPress={() => {
-          setIsRegister(!isRegister);
-          setError('');
-        }}
-      >
-        {isRegister
-          ? 'Already have an account? Login'
-          : 'New user? Register'}
-      </Text>
+      </View>
     </View>
   );
 }
@@ -100,43 +111,56 @@ export default function LoginScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#eef3f6',
+    backgroundColor: colors.background,
     justifyContent: 'center',
-    padding: 25,
+    padding: spacing.lg,
+  },
+  kicker: {
+    textAlign: 'center',
+    color: colors.primaryDark,
+    textTransform: 'uppercase',
+    letterSpacing: 1.6,
+    fontSize: type.label,
+    fontWeight: '700',
   },
   title: {
-    fontSize: 32,
+    fontSize: type.title,
     textAlign: 'center',
-    marginBottom: 6,
-    fontWeight: '600',
+    marginTop: spacing.xs,
+    marginBottom: spacing.xs,
+    fontWeight: '800',
+    color: colors.text,
   },
   subtitle: {
     textAlign: 'center',
-    marginBottom: 30,
-    color: '#555',
+    marginBottom: spacing.lg,
+    color: colors.textMuted,
+  },
+  panel: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
   },
   input: {
-    backgroundColor: '#fff',
-    padding: 14,
-    borderRadius: 12,
-    marginBottom: 15,
+    backgroundColor: '#ffffff',
+    padding: spacing.md,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: spacing.sm,
   },
-  button: {
-    backgroundColor: '#4a90e2',
-    padding: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginTop: 5,
-  },
-  buttonText: { color: '#fff', fontSize: 16 },
   switch: {
     textAlign: 'center',
-    marginTop: 15,
-    color: '#4a90e2',
+    marginTop: spacing.md,
+    color: colors.primaryDark,
+    fontWeight: '700',
+    fontSize: type.label,
   },
   error: {
-    color: 'red',
+    color: colors.danger,
     textAlign: 'center',
-    marginBottom: 10,
+    marginBottom: spacing.sm,
   },
 });

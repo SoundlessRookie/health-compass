@@ -7,6 +7,9 @@ import LoginScreen from '../screens/LoginScreen';
 import DashboardScreen from '../screens/DashboardScreen';
 import CheckInScreen from '../screens/CheckInScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import JournalScreen from '../screens/JournalScreen';
+import CrisisSupportScreen from '../screens/CrisisSupportScreen';
+import { colors } from '../theme/tokens';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -16,12 +19,27 @@ function Tabs() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: '#4a90e2',
-        tabBarStyle: { paddingBottom: 6, height: 60 },
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textMuted,
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '700',
+          letterSpacing: 0.3,
+          marginBottom: 4,
+        },
+        tabBarStyle: {
+          paddingTop: 6,
+          paddingBottom: 8,
+          height: 72,
+          borderTopWidth: 0,
+          backgroundColor: '#fff8ef',
+        },
         tabBarIcon: ({ color, size }) => {
-          let icon;
+          let icon = 'ellipse';
 
           if (route.name === 'Home') icon = 'home';
+          if (route.name === 'Journal') icon = 'book';
+          if (route.name === 'Support') icon = 'medkit';
           if (route.name === 'Profile') icon = 'person';
 
           return <Ionicons name={icon} size={size} color={color} />;
@@ -29,6 +47,8 @@ function Tabs() {
       })}
     >
       <Tab.Screen name="Home" component={DashboardScreen} />
+      <Tab.Screen name="Journal" component={JournalScreen} />
+      <Tab.Screen name="Support" component={CrisisSupportScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   );
