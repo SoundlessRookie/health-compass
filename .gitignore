@@ -2,3 +2,7 @@ node_modules
 .expo
 .expo-shared
 .env
+.idea
+android/
+.env.local
+expo-env.d.ts
