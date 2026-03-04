@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "916422689539",
+    "project_id": "health-compass-42a25",
+    "storage_bucket": "health-compass-42a25.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:916422689539:android:619c72c84fd23a3f801f36",
+        "android_client_info": {
+          "package_name": "com.mark.health_compass"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB_Bt8IrF1wV0MTaDH71dzqpMqhKndY5ec"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
