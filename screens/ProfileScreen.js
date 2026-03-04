@@ -69,7 +69,7 @@ export default function ProfileScreen({ navigation }) {
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
-    const userName = (await getUserName()) || '';
+    const userName = getUserName() || '';
     setName(userName);
     setEntries(await getEntries());
 

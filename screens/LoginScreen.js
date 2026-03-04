@@ -5,58 +5,53 @@ import {
   TextInput,
   StyleSheet,
 } from 'react-native';
-import {
-  registerUser,
-  loginUser,
-  isLoggedIn,
-} from '../storage/storage';
+import auth from '@react-native-firebase/auth';
+import { registerUser, loginUser } from '../services/auth';
 import { colors, radius, spacing, type } from '../theme/tokens';
 import PrimaryButton from '../components/ui/PrimaryButton';
 
+const ERROR_MESSAGES = {
+  'auth/email-already-in-use': 'An account with this email already exists.',
+  'auth/wrong-password': 'Invalid credentials.',
+  'auth/invalid-credential': 'Invalid credentials.',
+  'auth/invalid-email': 'Please enter a valid email.',
+  'auth/user-not-found': 'No account found for this email.',
+  'auth/weak-password': 'Password must be at least 6 characters.',
+};
+
 export default function LoginScreen({ navigation }) {
-  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isRegister, setIsRegister] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const checkSession = async () => {
-      if (await isLoggedIn()) {
-        navigation.replace('Main');
-      }
-    };
-    checkSession();
+    const unsubscribe = auth().onAuthStateChanged((user) => {
+      if (user) navigation.replace('Main');
+    });
+    return unsubscribe;
   }, [navigation]);
 
   const handleSubmit = async () => {
-    if (!name || !password) {
-      setError('Enter name and password.');
+    if (!email || !password) {
+      setError('Enter email and password.');
       return;
     }
 
     setLoading(true);
     setError('');
 
-    if (isRegister) {
-      const success = await registerUser(name.trim(), password);
-
-      if (!success) {
-        setLoading(false);
-        setError('Username already exists.');
-        return;
+    try {
+      if (isRegister) {
+        await registerUser(email.trim(), password);
+      } else {
+        await loginUser(email.trim(), password);
       }
-
-      await loginUser(name.trim(), password);
-      navigation.replace('Main');
-      return;
+    } catch (e) {
+      setLoading(false);
+      setError(ERROR_MESSAGES[e.code] ?? e.message);
     }
-
-    const success = await loginUser(name.trim(), password);
-    setLoading(false);
-
-    if (success) navigation.replace('Main');
-    else setError('Invalid credentials.');
   };
 
   return (
@@ -67,11 +62,13 @@ export default function LoginScreen({ navigation }) {
 
       <View style={styles.panel}>
         <TextInput
-          placeholder="Name"
-          value={name}
-          onChangeText={setName}
+          placeholder="Email"
+          value={email}
+          onChangeText={setEmail}
           style={styles.input}
           autoCapitalize="none"
+          keyboardType="email-address"
+          autoComplete="email"
           placeholderTextColor={colors.textMuted}
         />
 
