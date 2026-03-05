@@ -1,7 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import auth from '@react-native-firebase/auth';
 
-const USERS_KEY = '@users';
-const SESSION_KEY = '@session';
 const REMINDER_KEY = '@reminder_settings';
 
 const ensureEntryShape = (entry) => {
@@ -47,93 +46,41 @@ const ensureEntryShape = (entry) => {
   };
 };
 
-const getUserEntriesKey = async () => {
-  const username = await getUserName();
-  return `@entries_${username}`;
-};
-
-const getUserProfileKey = async () => {
-  const username = await getUserName();
-  return `@profile_${username}`;
-};
-
-const getUserJournalKey = async () => {
-  const username = await getUserName();
-  return `@journal_${username}`;
-};
+const getUserEntriesKey = () => `@entries_${auth().currentUser?.uid}`;
+const getUserProfileKey = () => `@profile_${auth().currentUser?.uid}`;
+const getUserJournalKey = () => `@journal_${auth().currentUser?.uid}`;
 
 // ---------- USER MANAGEMENT ----------
 
-export const registerUser = async (name, password) => {
-  const existing = await AsyncStorage.getItem(USERS_KEY);
-  const users = existing ? JSON.parse(existing) : [];
+export const logoutUser = () => auth().signOut();
 
-  if (users.find((u) => u.name === name)) {
-    return false;
-  }
-
-  users.push({ name, password });
-  await AsyncStorage.setItem(USERS_KEY, JSON.stringify(users));
-
-  return true;
-};
-
-export const loginUser = async (name, password) => {
-  const existing = await AsyncStorage.getItem(USERS_KEY);
-  if (!existing) return false;
-
-  const users = JSON.parse(existing);
-
-  const found = users.find(
-    (u) => u.name === name && u.password === password
-  );
-
-  if (found) {
-    await AsyncStorage.setItem(SESSION_KEY, name);
-    return true;
-  }
-
-  return false;
-};
-
-export const isLoggedIn = async () => {
-  const session = await AsyncStorage.getItem(SESSION_KEY);
-  return session !== null;
-};
-
-export const logoutUser = async () => {
-  await AsyncStorage.removeItem(SESSION_KEY);
-};
-
-export const getUserName = async () => {
-  return await AsyncStorage.getItem(SESSION_KEY);
-};
+export const getUserName = () => auth().currentUser?.email ?? null;
 
 // ---------- USER-SPECIFIC ENTRIES ----------
 
 export const saveEntry = async (entry) => {
-  const key = await getUserEntriesKey();
+  const key = getUserEntriesKey();
   const existing = await getEntries();
   const updated = [...existing, ensureEntryShape(entry)];
   await AsyncStorage.setItem(key, JSON.stringify(updated));
 };
 
 export const getEntries = async () => {
-  const key = await getUserEntriesKey();
+  const key = getUserEntriesKey();
   const data = await AsyncStorage.getItem(key);
   if (!data) return [];
   return JSON.parse(data).map(ensureEntryShape);
 };
 
 export const deleteEntryById = async (id) => {
-  const key = await getUserEntriesKey();
+  const key = getUserEntriesKey();
   const entries = await getEntries();
   const filtered = entries.filter((entry) => entry.id !== id);
   await AsyncStorage.setItem(key, JSON.stringify(filtered));
 };
 
 export const updateEntryById = async (id, changes) => {
-  const key = await getUserEntriesKey();
+  const key = getUserEntriesKey();
   const entries = await getEntries();
   const updated = entries.map((entry) =>
     entry.id === id ? ensureEntryShape({ ...entry, ...changes }) : entry
@@ -144,14 +91,14 @@ export const updateEntryById = async (id, changes) => {
 // ---------- PROFILE / PREFERENCES ----------
 
 export const getUserProfile = async () => {
-  const key = await getUserProfileKey();
+  const key = getUserProfileKey();
   const raw = await AsyncStorage.getItem(key);
   if (!raw) return { displayName: '' };
   return JSON.parse(raw);
 };
 
 export const updateUserProfile = async (changes) => {
-  const key = await getUserProfileKey();
+  const key = getUserProfileKey();
   const existing = await getUserProfile();
   await AsyncStorage.setItem(
     key,
@@ -162,14 +109,14 @@ export const updateUserProfile = async (changes) => {
 // ---------- JOURNAL ----------
 
 export const getJournalEntries = async () => {
-  const key = await getUserJournalKey();
+  const key = getUserJournalKey();
   const raw = await AsyncStorage.getItem(key);
   if (!raw) return [];
   return JSON.parse(raw);
 };
 
 export const saveJournalEntry = async (content) => {
-  const key = await getUserJournalKey();
+  const key = getUserJournalKey();
   const existing = await getJournalEntries();
   const now = new Date();
   const dateKey = now.toISOString().slice(0, 10);
