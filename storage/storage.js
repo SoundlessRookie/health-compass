@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import auth from '@react-native-firebase/auth';
+import { auth } from '../firebaseConfig';
+import { signOut } from 'firebase/auth';
 
 const REMINDER_KEY = '@reminder_settings';
 
@@ -46,15 +47,15 @@ const ensureEntryShape = (entry) => {
   };
 };
 
-const getUserEntriesKey = () => `@entries_${auth().currentUser?.uid}`;
-const getUserProfileKey = () => `@profile_${auth().currentUser?.uid}`;
-const getUserJournalKey = () => `@journal_${auth().currentUser?.uid}`;
+const getUserEntriesKey = () => `@entries_${auth.currentUser?.uid}`;
+const getUserProfileKey = () => `@profile_${auth.currentUser?.uid}`;
+const getUserJournalKey = () => `@journal_${auth.currentUser?.uid}`;
 
 // ---------- USER MANAGEMENT ----------
 
-export const logoutUser = () => auth().signOut();
+export const logoutUser = () => signOut(auth);
 
-export const getUserName = () => auth().currentUser?.email ?? null;
+export const getUserName = () => auth.currentUser?.email ?? null;
 
 // ---------- USER-SPECIFIC ENTRIES ----------
 

@@ -5,7 +5,8 @@ import {
   TextInput,
   StyleSheet,
 } from 'react-native';
-import auth from '@react-native-firebase/auth';
+import { auth } from '../firebaseConfig';
+import { onAuthStateChanged } from 'firebase/auth';
 import { registerUser, loginUser } from '../services/auth';
 import { colors, radius, spacing, type } from '../theme/tokens';
 import PrimaryButton from '../components/ui/PrimaryButton';
@@ -27,7 +28,7 @@ export default function LoginScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const unsubscribe = auth().onAuthStateChanged((user) => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
       if (user) navigation.replace('Main');
     });
     return unsubscribe;
