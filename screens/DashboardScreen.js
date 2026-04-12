@@ -20,6 +20,7 @@ import {
   deleteEntryById,
   updateEntryById,
 } from '../storage/storage';
+import { useBanner } from '../context/BannerContext';
 import { colors, radius, spacing, type } from '../theme/tokens';
 import Card from '../components/ui/Card';
 import SectionTitle from '../components/ui/SectionTitle';
@@ -54,6 +55,7 @@ const isSameDay = (isoDate) => {
 };
 
 export default function DashboardScreen({ navigation }) {
+  const showBanner = useBanner();
   const [name, setName] = useState('');
   const [entries, setEntries] = useState([]);
   const [period, setPeriod] = useState('all');
@@ -146,6 +148,7 @@ export default function DashboardScreen({ navigation }) {
     await deleteEntryById(pendingDeleteId);
     setPendingDeleteId(null);
     loadData();
+    showBanner('Check-in deleted.');
   };
 
   const openEditModal = (entry) => {
@@ -168,6 +171,7 @@ export default function DashboardScreen({ navigation }) {
 
     setEditingEntryId(null);
     loadData();
+    showBanner('Check-in updated.');
   };
 
   return (

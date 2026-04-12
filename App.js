@@ -1,7 +1,9 @@
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as Notifications from 'expo-notifications';
 import AppNavigator from './navigation/AppNavigator';
+import { BannerProvider } from './context/BannerContext';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -13,8 +15,12 @@ Notifications.setNotificationHandler({
 
 export default function App() {
   return (
-    <NavigationContainer>
-      <AppNavigator />
-    </NavigationContainer>
+    <SafeAreaProvider>
+      <NavigationContainer>
+        <BannerProvider>
+          <AppNavigator />
+        </BannerProvider>
+      </NavigationContainer>
+    </SafeAreaProvider>
   );
 }

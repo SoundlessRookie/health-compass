@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import { registerUser, loginUser } from '../services/auth';
 import { migrateLocalDataToFirestore } from '../storage/storage';
 import { colors, radius, spacing, type } from '../theme/tokens';
 import PrimaryButton from '../components/ui/PrimaryButton';
+import { useBanner } from '../context/BannerContext';
 
 const ERROR_MESSAGES = {
   'auth/email-already-in-use': 'An account with this email already exists.',
@@ -22,6 +23,8 @@ const ERROR_MESSAGES = {
 };
 
 export default function LoginScreen({ navigation }) {
+  const showBanner = useBanner();
+  const pendingAction = useRef(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isRegister, setIsRegister] = useState(false);
@@ -32,6 +35,7 @@ export default function LoginScreen({ navigation }) {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (user) {
         await migrateLocalDataToFirestore();
+        showBanner(pendingAction.current === 'register' ? 'Account created!' : 'Welcome back!');
         navigation.replace('Main');
       }
     });
@@ -49,8 +53,10 @@ export default function LoginScreen({ navigation }) {
 
     try {
       if (isRegister) {
+        pendingAction.current = 'register';
         await registerUser(email.trim(), password);
       } else {
+        pendingAction.current = 'login';
         await loginUser(email.trim(), password);
       }
     } catch (e) {

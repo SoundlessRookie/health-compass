@@ -11,7 +11,7 @@ import {
   deleteDoc,
 } from 'firebase/firestore';
 
-const REMINDER_KEY = '@reminder_settings';
+const NOTIFICATION_ID_KEY = '@reminder_notification_id';
 
 const ensureEntryShape = (entry) => {
   const createdAt = entry.createdAt || new Date().toISOString();
@@ -60,6 +60,7 @@ const uid = () => auth.currentUser?.uid;
 const entriesCol = () => collection(db, 'users', uid(), 'entries');
 const journalCol = () => collection(db, 'users', uid(), 'journal');
 const profileDoc = () => doc(db, 'users', uid(), 'profile', 'data');
+const reminderDoc = () => doc(db, 'users', uid(), 'settings', 'reminders');
 
 // ---------- USER MANAGEMENT ----------
 
@@ -83,10 +84,11 @@ export const migrateLocalDataToFirestore = async () => {
   const profileKey = `@profile_${currentUid}`;
   const journalKey = `@journal_${currentUid}`;
 
-  const [rawEntries, rawProfile, rawJournal] = await Promise.all([
+  const [rawEntries, rawProfile, rawJournal, rawReminder] = await Promise.all([
     AsyncStorage.getItem(entriesKey),
     AsyncStorage.getItem(profileKey),
     AsyncStorage.getItem(journalKey),
+    AsyncStorage.getItem('@reminder_settings'),
   ]);
 
   const writes = [];
@@ -109,12 +111,21 @@ export const migrateLocalDataToFirestore = async () => {
     }
   }
 
+  if (rawReminder) {
+    const { enabled = false, time = '20:00', notificationId } = JSON.parse(rawReminder);
+    writes.push(setDoc(reminderDoc(), { enabled, time }));
+    if (notificationId) {
+      writes.push(AsyncStorage.setItem(NOTIFICATION_ID_KEY, notificationId));
+    }
+  }
+
   await Promise.all(writes);
 
   await Promise.all([
     AsyncStorage.removeItem(entriesKey),
     AsyncStorage.removeItem(profileKey),
     AsyncStorage.removeItem(journalKey),
+    AsyncStorage.removeItem('@reminder_settings'),
     AsyncStorage.setItem(migrationKey, 'true'),
   ]);
 };
@@ -176,17 +187,25 @@ export const saveJournalEntry = async (content) => {
 };
 
 // ---------- REMINDERS ----------
-// Reminder settings remain in AsyncStorage — they hold a device-local
-// notification ID and do not need to sync across devices.
+// enabled + time are stored in Firestore so they sync across devices.
+// notificationId is device-local and stays in AsyncStorage.
 
 export const getReminderSettings = async () => {
-  const raw = await AsyncStorage.getItem(REMINDER_KEY);
-  if (!raw) {
-    return { enabled: false, time: '20:00', notificationId: null };
-  }
-  return JSON.parse(raw);
+  const [snapshot, notificationId] = await Promise.all([
+    getDoc(reminderDoc()),
+    AsyncStorage.getItem(NOTIFICATION_ID_KEY),
+  ]);
+  const { enabled = false, time = '20:00' } = snapshot.exists()
+    ? snapshot.data()
+    : {};
+  return { enabled, time, notificationId };
 };
 
-export const setReminderSettings = async (settings) => {
-  await AsyncStorage.setItem(REMINDER_KEY, JSON.stringify(settings));
+export const setReminderSettings = async ({ enabled, time, notificationId }) => {
+  await setDoc(reminderDoc(), { enabled, time }, { merge: true });
+  if (notificationId) {
+    await AsyncStorage.setItem(NOTIFICATION_ID_KEY, notificationId);
+  } else {
+    await AsyncStorage.removeItem(NOTIFICATION_ID_KEY);
+  }
 };

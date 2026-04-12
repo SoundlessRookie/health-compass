@@ -8,6 +8,7 @@ import {
   Alert,
   Share,
   ScrollView,
+  Platform,
 } from 'react-native';
 import {
   getUserName,
@@ -24,6 +25,7 @@ import {
   type,
 } from '../theme/tokens';
 import Card from '../components/ui/Card';
+import { useBanner } from '../context/BannerContext';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import {
   disableDailyReminder,
@@ -61,6 +63,7 @@ const csvEscape = (value) => {
 };
 
 export default function ProfileScreen({ navigation }) {
+  const showBanner = useBanner();
   const [name, setName] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [entries, setEntries] = useState([]);
@@ -114,21 +117,21 @@ export default function ProfileScreen({ navigation }) {
   const handleSaveProfile = async () => {
     // ##Functional requirement 15: user profile management for personal preferences.
     await updateUserProfile({ displayName: displayName.trim() });
-    Alert.alert('Saved', 'Profile updated.');
+    showBanner('Profile updated.');
   };
 
   const handleToggleReminder = async (value) => {
     setBusy(true);
+    setReminderEnabled(value);
 
     try {
       if (value) {
         await scheduleDailyReminder(reminderTime);
-        setReminderEnabled(true);
       } else {
         await disableDailyReminder();
-        setReminderEnabled(false);
       }
     } catch (error) {
+      setReminderEnabled(!value);
       Alert.alert('Reminder Error', error.message);
     } finally {
       setBusy(false);
@@ -148,7 +151,7 @@ export default function ProfileScreen({ navigation }) {
       } else {
         await saveReminderTimePreference(reminderTime);
       }
-      Alert.alert('Saved', 'Reminder settings updated.');
+      showBanner('Reminder settings saved.');
     } catch (error) {
       Alert.alert('Reminder Error', error.message);
     } finally {
@@ -221,6 +224,7 @@ export default function ProfileScreen({ navigation }) {
       title: 'Health Compass CSV Export',
       message: csv,
     });
+    showBanner('CSV exported successfully.');
   };
 
   return (
@@ -295,6 +299,12 @@ export default function ProfileScreen({ navigation }) {
           maxLength={5}
         />
 
+        {Platform.OS === 'web' && (
+          <Text style={styles.reminderWebNote}>
+            Notifications are sent to the iOS and Android apps only.
+          </Text>
+        )}
+
         <PrimaryButton
           title={busy ? 'Saving...' : 'Save Reminder Time'}
           onPress={handleSaveReminderTime}
@@ -312,6 +322,7 @@ export default function ProfileScreen({ navigation }) {
       <PrimaryButton
         title="Logout"
         onPress={async () => {
+          showBanner('Logged out successfully.');
           await logoutUser();
           navigation.replace('Login');
         }}
@@ -440,6 +451,12 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     color: colors.textMuted,
     fontSize: type.label,
+  },
+  reminderWebNote: {
+    marginTop: spacing.sm,
+    color: colors.textMuted,
+    fontSize: type.label,
+    fontStyle: 'italic',
   },
   reminderInput: {
     marginTop: spacing.xs,

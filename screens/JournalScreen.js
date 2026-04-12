@@ -14,8 +14,10 @@ import { colors, radius, spacing, type } from '../theme/tokens';
 import Card from '../components/ui/Card';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import EmptyState from '../components/ui/EmptyState';
+import { useBanner } from '../context/BannerContext';
 
 export default function JournalScreen({ navigation }) {
+  const showBanner = useBanner();
   const [content, setContent] = useState('');
   const [entries, setEntries] = useState([]);
 
@@ -32,6 +34,7 @@ export default function JournalScreen({ navigation }) {
     if (!content.trim()) return;
     // ##Functional requirement 7: standalone journaling feature per user.
     await saveJournalEntry(content);
+    showBanner('Journal entry saved.');
     setContent('');
     load();
   };

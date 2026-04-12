@@ -12,6 +12,7 @@ import { saveEntry } from '../storage/storage';
 import { colors, radius, spacing, type } from '../theme/tokens';
 import Card from '../components/ui/Card';
 import PrimaryButton from '../components/ui/PrimaryButton';
+import { useBanner } from '../context/BannerContext';
 
 const feelingOptions = [
   'Calm',
@@ -39,6 +40,7 @@ const contextOptions = [
 const trendOptions = ['Better', 'Same', 'Worse'];
 
 export default function CheckInScreen({ navigation }) {
+  const showBanner = useBanner();
   const [step, setStep] = useState(1);
   const [primaryFeeling, setPrimaryFeeling] = useState('');
   const [customFeeling, setCustomFeeling] = useState('');
@@ -104,6 +106,7 @@ export default function CheckInScreen({ navigation }) {
     };
 
     await saveEntry(entry);
+    showBanner('Check-in saved!');
     navigation.goBack();
   };
 

@@ -33,6 +33,13 @@
       "@react-native-firebase/app",
       "@react-native-firebase/auth",
       [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#ffffff"
+        }
+      ],
+      [
         "expo-build-properties",
         {
           "ios": {

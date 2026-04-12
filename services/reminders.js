@@ -22,15 +22,15 @@ export const saveReminderTimePreference = async (time) => {
 export const disableDailyReminder = async () => {
   const current = await getReminderSettings();
 
-  if (current.notificationId) {
+  if (Platform.OS !== 'web' && current.notificationId) {
     await Notifications.cancelScheduledNotificationAsync(
       current.notificationId
     );
   }
 
   await setReminderSettings({
-    ...current,
     enabled: false,
+    time: current.time,
     notificationId: null,
   });
 };
@@ -38,6 +38,11 @@ export const disableDailyReminder = async () => {
 export const scheduleDailyReminder = async (time) => {
   if (!isValidReminderTime(time)) {
     throw new Error('Time must be in HH:MM (24-hour) format.');
+  }
+
+  if (Platform.OS === 'web') {
+    await setReminderSettings({ enabled: true, time, notificationId: null });
+    return;
   }
 
   const permission = await Notifications.requestPermissionsAsync();
