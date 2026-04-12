@@ -67,6 +67,7 @@ export default function DashboardScreen({ navigation }) {
   const [editMood, setEditMood] = useState('');
   const [editStress, setEditStress] = useState(5);
   const [editNotes, setEditNotes] = useState('');
+  const [page, setPage] = useState(0);
 
   const [selectedPoint, setSelectedPoint] = useState(null);
 
@@ -128,6 +129,14 @@ export default function DashboardScreen({ navigation }) {
       return true;
     });
   }, [entries, period, stressFilter]);
+
+  const PAGE_SIZE = 10;
+  const totalPages = Math.ceil(filteredEntries.length / PAGE_SIZE);
+  const pageEntries = filteredEntries.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+
+  useEffect(() => {
+    setPage(0);
+  }, [period, stressFilter]);
 
   const chartEntries = filteredEntries.slice().reverse();
   const stressData = chartEntries.map((entry) => entry.stress);
@@ -304,7 +313,7 @@ export default function DashboardScreen({ navigation }) {
           />
         )}
 
-        {filteredEntries.map((item) => {
+        {pageEntries.map((item) => {
           const canMutate = isSameDay(item.createdAt);
 
           return (
@@ -341,7 +350,7 @@ export default function DashboardScreen({ navigation }) {
               )}
               {!!(item.stressTrend || item.energyTrend || item.sleepTrend) && (
                 <Text style={styles.metricLine}>
-                  vs Yesterday: Stress {item.stressTrend || '-'} • Energy {item.energyTrend || '-'} • Sleep {item.sleepTrend || '-'}
+                  vs Previous: Stress {item.stressTrend || '-'} • Energy {item.energyTrend || '-'} • Sleep {item.sleepTrend || '-'}
                 </Text>
               )}
               {!!item.contextTags?.length && (
@@ -399,6 +408,26 @@ export default function DashboardScreen({ navigation }) {
             </Card>
           );
         })}
+
+        {totalPages > 1 && (
+          <View style={styles.pagination}>
+            <Pressable
+              onPress={() => setPage((p) => p - 1)}
+              disabled={page === 0}
+              style={[styles.pageBtn, page === 0 && styles.pageBtnDisabled]}
+            >
+              <Text style={styles.pageBtnText}>Previous</Text>
+            </Pressable>
+            <Text style={styles.pageLabel}>{page + 1} / {totalPages}</Text>
+            <Pressable
+              onPress={() => setPage((p) => p + 1)}
+              disabled={page >= totalPages - 1}
+              style={[styles.pageBtn, page >= totalPages - 1 && styles.pageBtnDisabled]}
+            >
+              <Text style={styles.pageBtnText}>Next</Text>
+            </Pressable>
+          </View>
+        )}
       </ScrollView>
 
       <Modal transparent visible={!!pendingDeleteId} animationType="fade">
@@ -633,6 +662,37 @@ const styles = StyleSheet.create({
   lockedText: {
     marginTop: spacing.sm,
     color: colors.textMuted,
+    fontSize: type.label,
+  },
+  pagination: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: spacing.md,
+    marginBottom: spacing.lg,
+  },
+  pageBtn: {
+    flex: 1,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.primary,
+    borderRadius: radius.md,
+    alignItems: 'center',
+  },
+  pageBtnDisabled: {
+    backgroundColor: colors.primaryDark,
+    opacity: 0.45,
+  },
+  pageBtnText: {
+    color: '#fffaf3',
+    fontWeight: '700',
+    fontSize: type.label,
+  },
+  pageLabel: {
+    flex: 1,
+    textAlign: 'center',
+    color: colors.textMuted,
+    fontWeight: '700',
     fontSize: type.label,
   },
   editBtn: {

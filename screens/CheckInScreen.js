@@ -8,7 +8,7 @@ import {
   ScrollView,
 } from 'react-native';
 import Slider from '@react-native-community/slider';
-import { saveEntry } from '../storage/storage';
+import { saveEntry, getEntries } from '../storage/storage';
 import { colors, radius, spacing, type } from '../theme/tokens';
 import Card from '../components/ui/Card';
 import PrimaryButton from '../components/ui/PrimaryButton';
@@ -37,7 +37,12 @@ const contextOptions = [
   'Unknown',
 ];
 
-const trendOptions = ['Better', 'Same', 'Worse'];
+const computeTrend = (current, previous, higherIsBetter) => {
+  if (previous == null) return '';
+  if (current > previous) return higherIsBetter ? 'Better' : 'Worse';
+  if (current < previous) return higherIsBetter ? 'Worse' : 'Better';
+  return 'Same';
+};
 
 export default function CheckInScreen({ navigation }) {
   const showBanner = useBanner();
@@ -52,9 +57,7 @@ export default function CheckInScreen({ navigation }) {
   const [stressTag, setStressTag] = useState('');
   const [energyTag, setEnergyTag] = useState('');
   const [sleepTag, setSleepTag] = useState('');
-  const [stressTrend, setStressTrend] = useState('Same');
-  const [energyTrend, setEnergyTrend] = useState('Same');
-  const [sleepTrend, setSleepTrend] = useState('Same');
+
 
   const [impactLevel, setImpactLevel] = useState(5);
   const [contextTags, setContextTags] = useState([]);
@@ -86,9 +89,6 @@ export default function CheckInScreen({ navigation }) {
       stressTag,
       energyTag,
       sleepTag,
-      stressTrend,
-      energyTrend,
-      sleepTrend,
       impactLevel,
       contextTags,
       crisisFlag,
@@ -105,6 +105,15 @@ export default function CheckInScreen({ navigation }) {
       }),
     };
 
+    const existing = await getEntries();
+    const prev = existing.sort(
+      (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+    )[0] ?? null;
+
+    entry.stressTrend = computeTrend(stress, prev?.stress, false);
+    entry.energyTrend = computeTrend(energy, prev?.energy, true);
+    entry.sleepTrend = computeTrend(sleepQuality, prev?.sleepQuality, true);
+
     await saveEntry(entry);
     showBanner('Check-in saved!');
     navigation.goBack();
@@ -120,6 +129,9 @@ export default function CheckInScreen({ navigation }) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
+        <Text style={styles.backText}>← Back to Home</Text>
+      </Pressable>
       <Text style={styles.title}>Daily Check-In</Text>
       <Text style={styles.subtitle}>Step {step} of 3</Text>
 
@@ -216,21 +228,6 @@ export default function CheckInScreen({ navigation }) {
               </Pressable>
             ))}
           </View>
-          <View style={styles.trendRow}>
-            {trendOptions.map((option) => (
-              <Pressable
-                key={option}
-                onPress={() => setStressTrend(option)}
-                style={[
-                  styles.trend,
-                  stressTrend === option && styles.selected,
-                ]}
-              >
-                <Text style={styles.chipText}>{option}</Text>
-              </Pressable>
-            ))}
-          </View>
-
           <Text style={styles.label}>Energy Level: {energy}/10</Text>
           <Text style={styles.helper}>0 depleted • 5 okay • 10 energized</Text>
           <Slider
@@ -257,21 +254,6 @@ export default function CheckInScreen({ navigation }) {
               </Pressable>
             ))}
           </View>
-          <View style={styles.trendRow}>
-            {trendOptions.map((option) => (
-              <Pressable
-                key={option}
-                onPress={() => setEnergyTrend(option)}
-                style={[
-                  styles.trend,
-                  energyTrend === option && styles.selected,
-                ]}
-              >
-                <Text style={styles.chipText}>{option}</Text>
-              </Pressable>
-            ))}
-          </View>
-
           <Text style={styles.label}>Sleep Quality: {sleepQuality}/10</Text>
           <Text style={styles.helper}>0 very poor • 5 average • 10 excellent</Text>
           <Slider
@@ -298,21 +280,6 @@ export default function CheckInScreen({ navigation }) {
               </Pressable>
             ))}
           </View>
-          <View style={styles.trendRow}>
-            {trendOptions.map((option) => (
-              <Pressable
-                key={option}
-                onPress={() => setSleepTrend(option)}
-                style={[
-                  styles.trend,
-                  sleepTrend === option && styles.selected,
-                ]}
-              >
-                <Text style={styles.chipText}>{option}</Text>
-              </Pressable>
-            ))}
-          </View>
-
           <PrimaryButton
             title="Back"
             onPress={() => setStep(1)}
@@ -430,6 +397,15 @@ const styles = StyleSheet.create({
   content: {
     padding: spacing.lg,
     paddingBottom: spacing.xl,
+  },
+  backBtn: {
+    marginTop: spacing.md,
+    alignSelf: 'flex-start',
+  },
+  backText: {
+    color: colors.primaryDark,
+    fontWeight: '700',
+    fontSize: type.body,
   },
   title: {
     fontSize: type.title,

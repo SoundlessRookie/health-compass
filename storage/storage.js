@@ -178,11 +178,26 @@ export const getJournalEntries = async () => {
 export const saveJournalEntry = async (content) => {
   const now = new Date();
   const dateKey = now.toISOString().slice(0, 10);
-  await setDoc(doc(journalCol(), dateKey), {
-    id: `${dateKey}-${Math.random().toString(36).slice(2, 8)}`,
+  const id = `${dateKey}-${Math.random().toString(36).slice(2, 8)}`;
+  await setDoc(doc(journalCol(), id), {
+    id,
     dateKey,
     content: content.trim(),
+    time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     updatedAt: now.toISOString(),
+  });
+};
+
+export const deleteJournalEntryById = async (id) => {
+  await deleteDoc(doc(journalCol(), id));
+};
+
+export const updateJournalEntryById = async (id, content) => {
+  const editedAt = new Date().toISOString();
+  await updateDoc(doc(journalCol(), id), {
+    content: content.trim(),
+    editedAt,
+    updatedAt: editedAt,
   });
 };
 
