@@ -4,5 +4,4 @@ node_modules
 .env
 .idea
 android/
-.env.local
 expo-env.d.ts
