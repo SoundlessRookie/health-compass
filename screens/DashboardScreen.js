@@ -5,7 +5,7 @@ import {
   TouchableOpacity,
   ScrollView,
   StyleSheet,
-  Dimensions,
+  useWindowDimensions,
   Modal,
   TextInput,
   Pressable,
@@ -68,7 +68,7 @@ export default function DashboardScreen({ navigation }) {
 
   const [selectedPoint, setSelectedPoint] = useState(null);
 
-  const screenWidth = Dimensions.get('window').width;
+  const { width: screenWidth } = useWindowDimensions();
 
   const loadData = async () => {
     setLoading(true);
@@ -248,7 +248,7 @@ export default function DashboardScreen({ navigation }) {
                 labels: chartLabels,
                 datasets: [{ data: stressData }],
               }}
-              width={screenWidth - 40}
+              width={screenWidth - spacing.lg * 2}
               height={190}
               chartConfig={{
                 backgroundGradientFrom: '#fffaf3',
