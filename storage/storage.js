@@ -1,6 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { auth } from '../firebaseConfig';
+import { auth, db } from '../firebaseConfig';
 import { signOut } from 'firebase/auth';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+} from 'firebase/firestore';
 
 const REMINDER_KEY = '@reminder_settings';
 
@@ -47,9 +56,10 @@ const ensureEntryShape = (entry) => {
   };
 };
 
-const getUserEntriesKey = () => `@entries_${auth.currentUser?.uid}`;
-const getUserProfileKey = () => `@profile_${auth.currentUser?.uid}`;
-const getUserJournalKey = () => `@journal_${auth.currentUser?.uid}`;
+const uid = () => auth.currentUser?.uid;
+const entriesCol = () => collection(db, 'users', uid(), 'entries');
+const journalCol = () => collection(db, 'users', uid(), 'journal');
+const profileDoc = () => doc(db, 'users', uid(), 'profile', 'data');
 
 // ---------- USER MANAGEMENT ----------
 
@@ -57,87 +67,117 @@ export const logoutUser = () => signOut(auth);
 
 export const getUserName = () => auth.currentUser?.email ?? null;
 
+// ---------- MIGRATION ----------
+// Runs once per user: moves any existing AsyncStorage data into Firestore,
+// then clears the local keys so it never runs again.
+
+export const migrateLocalDataToFirestore = async () => {
+  const currentUid = uid();
+  if (!currentUid) return;
+
+  const migrationKey = `@migrated_${currentUid}`;
+  const alreadyMigrated = await AsyncStorage.getItem(migrationKey);
+  if (alreadyMigrated) return;
+
+  const entriesKey = `@entries_${currentUid}`;
+  const profileKey = `@profile_${currentUid}`;
+  const journalKey = `@journal_${currentUid}`;
+
+  const [rawEntries, rawProfile, rawJournal] = await Promise.all([
+    AsyncStorage.getItem(entriesKey),
+    AsyncStorage.getItem(profileKey),
+    AsyncStorage.getItem(journalKey),
+  ]);
+
+  const writes = [];
+
+  if (rawEntries) {
+    const entries = JSON.parse(rawEntries).map(ensureEntryShape);
+    for (const entry of entries) {
+      writes.push(setDoc(doc(entriesCol(), entry.id), entry));
+    }
+  }
+
+  if (rawProfile) {
+    writes.push(setDoc(profileDoc(), JSON.parse(rawProfile), { merge: true }));
+  }
+
+  if (rawJournal) {
+    const journal = JSON.parse(rawJournal);
+    for (const entry of journal) {
+      writes.push(setDoc(doc(journalCol(), entry.dateKey), entry));
+    }
+  }
+
+  await Promise.all(writes);
+
+  await Promise.all([
+    AsyncStorage.removeItem(entriesKey),
+    AsyncStorage.removeItem(profileKey),
+    AsyncStorage.removeItem(journalKey),
+    AsyncStorage.setItem(migrationKey, 'true'),
+  ]);
+};
+
 // ---------- USER-SPECIFIC ENTRIES ----------
 
 export const saveEntry = async (entry) => {
-  const key = getUserEntriesKey();
-  const existing = await getEntries();
-  const updated = [...existing, ensureEntryShape(entry)];
-  await AsyncStorage.setItem(key, JSON.stringify(updated));
+  const shaped = ensureEntryShape(entry);
+  await setDoc(doc(entriesCol(), shaped.id), shaped);
 };
 
 export const getEntries = async () => {
-  const key = getUserEntriesKey();
-  const data = await AsyncStorage.getItem(key);
-  if (!data) return [];
-  return JSON.parse(data).map(ensureEntryShape);
+  const snapshot = await getDocs(entriesCol());
+  return snapshot.docs.map((d) => ensureEntryShape(d.data()));
 };
 
 export const deleteEntryById = async (id) => {
-  const key = getUserEntriesKey();
-  const entries = await getEntries();
-  const filtered = entries.filter((entry) => entry.id !== id);
-  await AsyncStorage.setItem(key, JSON.stringify(filtered));
+  await deleteDoc(doc(entriesCol(), id));
 };
 
 export const updateEntryById = async (id, changes) => {
-  const key = getUserEntriesKey();
-  const entries = await getEntries();
-  const updated = entries.map((entry) =>
-    entry.id === id ? ensureEntryShape({ ...entry, ...changes }) : entry
-  );
-  await AsyncStorage.setItem(key, JSON.stringify(updated));
+  const ref = doc(entriesCol(), id);
+  const snapshot = await getDoc(ref);
+  const updated = ensureEntryShape({ ...snapshot.data(), ...changes });
+  await setDoc(ref, updated);
 };
 
 // ---------- PROFILE / PREFERENCES ----------
 
 export const getUserProfile = async () => {
-  const key = getUserProfileKey();
-  const raw = await AsyncStorage.getItem(key);
-  if (!raw) return { displayName: '' };
-  return JSON.parse(raw);
+  const snapshot = await getDoc(profileDoc());
+  if (!snapshot.exists()) return { displayName: '' };
+  return snapshot.data();
 };
 
 export const updateUserProfile = async (changes) => {
-  const key = getUserProfileKey();
-  const existing = await getUserProfile();
-  await AsyncStorage.setItem(
-    key,
-    JSON.stringify({ ...existing, ...changes })
-  );
+  await setDoc(profileDoc(), changes, { merge: true });
 };
 
 // ---------- JOURNAL ----------
 
 export const getJournalEntries = async () => {
-  const key = getUserJournalKey();
-  const raw = await AsyncStorage.getItem(key);
-  if (!raw) return [];
-  return JSON.parse(raw);
+  const snapshot = await getDocs(journalCol());
+  const entries = snapshot.docs.map((d) => d.data());
+  return entries.sort(
+    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+  );
 };
 
 export const saveJournalEntry = async (content) => {
-  const key = getUserJournalKey();
-  const existing = await getJournalEntries();
   const now = new Date();
   const dateKey = now.toISOString().slice(0, 10);
-
-  const next = existing.filter((entry) => entry.dateKey !== dateKey);
-  next.push({
+  await setDoc(doc(journalCol(), dateKey), {
     id: `${dateKey}-${Math.random().toString(36).slice(2, 8)}`,
     dateKey,
     content: content.trim(),
     updatedAt: now.toISOString(),
   });
-
-  next.sort((a, b) =>
-    new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-  );
-
-  await AsyncStorage.setItem(key, JSON.stringify(next));
 };
 
 // ---------- REMINDERS ----------
+// Reminder settings remain in AsyncStorage — they hold a device-local
+// notification ID and do not need to sync across devices.
 
 export const getReminderSettings = async () => {
   const raw = await AsyncStorage.getItem(REMINDER_KEY);

@@ -8,6 +8,7 @@ import {
 import { auth } from '../firebaseConfig';
 import { onAuthStateChanged } from 'firebase/auth';
 import { registerUser, loginUser } from '../services/auth';
+import { migrateLocalDataToFirestore } from '../storage/storage';
 import { colors, radius, spacing, type } from '../theme/tokens';
 import PrimaryButton from '../components/ui/PrimaryButton';
 
@@ -28,8 +29,11 @@ export default function LoginScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) navigation.replace('Main');
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        await migrateLocalDataToFirestore();
+        navigation.replace('Main');
+      }
     });
     return unsubscribe;
   }, [navigation]);
