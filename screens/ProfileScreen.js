@@ -220,10 +220,20 @@ export default function ProfileScreen({ navigation }) {
       .map((row) => row.map(csvEscape).join(','))
       .join('\n');
 
-    await Share.share({
-      title: 'Health Compass CSV Export',
-      message: csv,
-    });
+    if (Platform.OS === 'web') {
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'health-compass-export.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    } else {
+      await Share.share({
+        title: 'Health Compass CSV Export',
+        message: csv,
+      });
+    }
     showBanner('CSV exported successfully.');
   };
 
