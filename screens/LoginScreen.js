@@ -4,14 +4,19 @@ import {
   Text,
   TextInput,
   StyleSheet,
+  Pressable,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   registerUser,
   loginUser,
   isLoggedIn,
+  hasCompletedOnboarding,
 } from '../storage/storage';
 import { colors, radius, spacing, type } from '../theme/tokens';
-import PrimaryButton from '../components/ui/PrimaryButton';
+import Button from '../components/ui/Button';
 
 export default function LoginScreen({ navigation }) {
   const [name, setName] = useState('');
@@ -20,147 +25,180 @@ export default function LoginScreen({ navigation }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // After any successful login/register, figure out whether this account has
+  // already seen the welcome tour and route accordingly. Keeps the navigation
+  // decision in one place instead of scattering it through every branch.
+  const routeAfterAuth = async () => {
+    const seen = await hasCompletedOnboarding();
+    navigation.replace(seen ? 'Main' : 'Onboarding');
+  };
+
   useEffect(() => {
-    const checkSession = async () => {
-      if (await isLoggedIn()) {
-        navigation.replace('Main');
-      }
-    };
-    checkSession();
+    (async () => {
+      if (await isLoggedIn()) await routeAfterAuth();
+    })();
   }, [navigation]);
 
-  const handleSubmit = async () => {
+  const submit = async () => {
     if (!name || !password) {
       setError('Enter name and password.');
       return;
     }
-
     setLoading(true);
     setError('');
 
     if (isRegister) {
-      const success = await registerUser(name.trim(), password);
-
-      if (!success) {
+      const ok = await registerUser(name.trim(), password);
+      if (!ok) {
         setLoading(false);
         setError('Username already exists.');
         return;
       }
-
       await loginUser(name.trim(), password);
-      navigation.replace('Main');
+      await routeAfterAuth();
       return;
     }
 
-    const success = await loginUser(name.trim(), password);
+    const ok = await loginUser(name.trim(), password);
     setLoading(false);
-
-    if (success) navigation.replace('Main');
+    if (ok) await routeAfterAuth();
     else setError('Invalid credentials.');
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.kicker}>Wellness Platform</Text>
-      <Text style={styles.title}>Health Compass</Text>
-      <Text style={styles.subtitle}>Know your patterns. Share the story.</Text>
+    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View style={styles.content}>
+          <Text style={styles.kicker}>Health Compass</Text>
+          <Text style={styles.title}>
+            {isRegister ? 'Create account' : 'Welcome back'}
+          </Text>
+          <Text style={styles.subtitle}>
+            {isRegister
+              ? 'Start tracking your wellness today.'
+              : 'Sign in to continue your journey.'}
+          </Text>
 
-      <View style={styles.panel}>
-        <TextInput
-          placeholder="Name"
-          value={name}
-          onChangeText={setName}
-          style={styles.input}
-          autoCapitalize="none"
-          placeholderTextColor={colors.textMuted}
-        />
+          <View style={styles.field}>
+            <Text style={styles.label}>Name</Text>
+            <TextInput
+              value={name}
+              onChangeText={setName}
+              style={styles.input}
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholder="Enter your name"
+              placeholderTextColor={colors.textMuted}
+            />
+          </View>
 
-        <TextInput
-          placeholder="Password"
-          secureTextEntry
-          value={password}
-          onChangeText={setPassword}
-          style={styles.input}
-          placeholderTextColor={colors.textMuted}
-        />
+          <View style={styles.field}>
+            <Text style={styles.label}>Password</Text>
+            <TextInput
+              value={password}
+              onChangeText={setPassword}
+              style={styles.input}
+              secureTextEntry
+              placeholder="Enter your password"
+              placeholderTextColor={colors.textMuted}
+            />
+          </View>
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <Text style={styles.error}>{error}</Text> : null}
 
-        <PrimaryButton
-          title={loading ? 'Please wait...' : isRegister ? 'Register' : 'Login'}
-          onPress={handleSubmit}
-          disabled={loading}
-        />
+          <Button
+            title={loading ? 'Please wait...' : isRegister ? 'Create account' : 'Sign in'}
+            onPress={submit}
+            disabled={loading}
+            style={styles.primaryBtn}
+          />
 
-        <Text
-          style={styles.switch}
-          onPress={() => {
-            setIsRegister(!isRegister);
-            setError('');
-          }}
-        >
-          {isRegister
-            ? 'Already have an account? Login'
-            : 'New user? Register'}
-        </Text>
-      </View>
-    </View>
+          <Pressable
+            onPress={() => {
+              setIsRegister(!isRegister);
+              setError('');
+            }}
+            style={styles.switchButton}
+          >
+            <Text style={styles.switchText}>
+              {isRegister ? 'Already have an account? ' : 'New here? '}
+              <Text style={styles.switchLink}>
+                {isRegister ? 'Sign in' : 'Create one'}
+              </Text>
+            </Text>
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  root: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
+  content: {
     flex: 1,
-    backgroundColor: colors.background,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xxxl,
     justifyContent: 'center',
-    padding: spacing.lg,
   },
   kicker: {
-    textAlign: 'center',
-    color: colors.primaryDark,
-    textTransform: 'uppercase',
-    letterSpacing: 1.6,
     fontSize: type.label,
+    color: colors.primary,
     fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 2,
+    marginBottom: spacing.lg,
   },
   title: {
     fontSize: type.title,
-    textAlign: 'center',
-    marginTop: spacing.xs,
-    marginBottom: spacing.xs,
-    fontWeight: '800',
+    fontWeight: '700',
     color: colors.text,
+    letterSpacing: -0.5,
   },
   subtitle: {
-    textAlign: 'center',
-    marginBottom: spacing.lg,
-    color: colors.textMuted,
+    marginTop: spacing.sm,
+    fontSize: type.body,
+    color: colors.textSecondary,
+    marginBottom: spacing.xxl,
   },
-  panel: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
+  field: { marginBottom: spacing.lg },
+  label: {
+    fontSize: type.label,
+    color: colors.textSecondary,
+    fontWeight: '500',
+    marginBottom: spacing.sm,
   },
   input: {
-    backgroundColor: '#ffffff',
-    padding: spacing.md,
-    borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: colors.border,
-    marginBottom: spacing.sm,
-  },
-  switch: {
-    textAlign: 'center',
-    marginTop: spacing.md,
-    color: colors.primaryDark,
-    fontWeight: '700',
-    fontSize: type.label,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 14,
+    fontSize: type.body,
+    color: colors.text,
+    backgroundColor: colors.surface,
   },
   error: {
+    marginTop: spacing.md,
     color: colors.danger,
+    fontSize: type.bodySmall,
     textAlign: 'center',
-    marginBottom: spacing.sm,
+  },
+  primaryBtn: { marginTop: spacing.xl },
+  switchButton: {
+    marginTop: spacing.xl,
+    alignItems: 'center',
+  },
+  switchText: {
+    fontSize: type.bodySmall,
+    color: colors.textSecondary,
+  },
+  switchLink: {
+    color: colors.primary,
+    fontWeight: '600',
   },
 });

@@ -7,113 +7,185 @@ import {
   Pressable,
   ScrollView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, type, radius } from '../theme/tokens';
-import Card from '../components/ui/Card';
 
 const resources = [
   {
     name: '988 Suicide & Crisis Lifeline',
-    detail: 'Call or text 988 (24/7)',
+    detail: 'Call or text 988 · available 24/7',
     url: 'tel:988',
-  },
-  {
-    name: 'Emergency Services',
-    detail: 'Call 911 for immediate danger',
-    url: 'tel:911',
+    icon: 'call',
   },
   {
     name: 'Crisis Text Line',
     detail: 'Text HOME to 741741',
     url: 'sms:741741',
+    icon: 'chatbubble-ellipses',
+  },
+  {
+    name: 'SAMHSA National Helpline',
+    detail: '1-800-662-4357 for treatment referrals',
+    url: 'tel:18006624357',
+    icon: 'medkit',
   },
 ];
 
 export default function CrisisSupportScreen() {
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Crisis Support</Text>
-      <Text style={styles.subtitle}>Immediate help resources</Text>
-
-      {/* ##Functional requirement 13: dedicated crisis support access section. */}
-      {resources.map((resource) => (
-        <Card key={resource.name} style={styles.card}>
-          <Text style={styles.name}>{resource.name}</Text>
-          <Text style={styles.detail}>{resource.detail}</Text>
-          <Pressable
-            style={styles.button}
-            onPress={() => Linking.openURL(resource.url)}
-          >
-            <Text style={styles.buttonText}>Open</Text>
-          </Pressable>
-        </Card>
-      ))}
-
-      <View style={styles.noticeBox}>
-        <Text style={styles.noticeText}>
-          If you are in immediate danger, call emergency services right now.
+    <SafeAreaView style={styles.root} edges={['top']}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={styles.kicker}>Support</Text>
+        <Text style={styles.title}>Get help now</Text>
+        <Text style={styles.subtitle}>
+          If you're in immediate danger, call emergency services.
         </Text>
-      </View>
-    </ScrollView>
+
+        <Pressable
+          style={styles.emergencyButton}
+          onPress={() => Linking.openURL('tel:911')}
+        >
+          <View style={styles.emergencyIconWrap}>
+            <Ionicons name="warning" size={22} color="#FFFFFF" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.emergencyLabel}>EMERGENCY</Text>
+            <Text style={styles.emergencyTitle}>Call 911</Text>
+          </View>
+          <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />
+        </Pressable>
+
+        <Text style={styles.sectionTitle}>Crisis resources</Text>
+
+        {resources.map((r) => (
+          <Pressable
+            key={r.name}
+            style={styles.resourceRow}
+            onPress={() => Linking.openURL(r.url)}
+          >
+            <View style={styles.resourceIcon}>
+              <Ionicons name={r.icon} size={20} color={colors.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.resourceName}>{r.name}</Text>
+              <Text style={styles.resourceDetail}>{r.detail}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          </Pressable>
+        ))}
+
+        <View style={styles.notice}>
+          <Text style={styles.noticeText}>
+            These resources are free, confidential, and available 24/7. You are not alone.
+          </Text>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-    paddingHorizontal: spacing.lg,
-  },
+  root: { flex: 1, backgroundColor: colors.background },
   content: {
-    paddingBottom: spacing.xl,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.xxxl,
+  },
+  kicker: {
+    fontSize: type.label,
+    color: colors.primary,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 1.5,
   },
   title: {
-    marginTop: spacing.lg,
+    marginTop: spacing.xs,
     fontSize: type.title,
+    fontWeight: '700',
     color: colors.text,
-    fontWeight: '800',
+    letterSpacing: -0.5,
   },
   subtitle: {
-    color: colors.primaryDark,
-    marginBottom: spacing.md,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    fontSize: type.label,
-    fontWeight: '700',
-  },
-  card: {
-    marginBottom: spacing.sm,
-  },
-  name: {
-    color: colors.text,
-    fontWeight: '800',
-    fontSize: type.body,
-  },
-  detail: {
-    color: colors.textMuted,
-    marginTop: spacing.xs,
-    marginBottom: spacing.sm,
-  },
-  button: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.primary,
-    borderRadius: radius.pill,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.md,
-  },
-  buttonText: {
-    color: '#fffaf3',
-    fontWeight: '700',
-  },
-  noticeBox: {
     marginTop: spacing.sm,
-    backgroundColor: '#ffe7e7',
+    fontSize: type.body,
+    color: colors.textSecondary,
+    marginBottom: spacing.xl,
+  },
+  emergencyButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.danger,
+    padding: spacing.lg,
     borderRadius: radius.lg,
-    padding: spacing.sm,
+  },
+  emergencyIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.md,
+  },
+  emergencyLabel: {
+    color: 'rgba(255,255,255,0.85)',
+    fontSize: type.caption,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  emergencyTitle: {
+    color: '#FFFFFF',
+    fontSize: type.heading,
+    fontWeight: '700',
+  },
+  sectionTitle: {
+    marginTop: spacing.xl,
+    marginBottom: spacing.sm,
+    fontSize: type.label,
+    color: colors.textMuted,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+  },
+  resourceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: spacing.lg,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  resourceIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.md,
+  },
+  resourceName: {
+    fontSize: type.body,
+    color: colors.text,
+    fontWeight: '600',
+  },
+  resourceDetail: {
+    marginTop: 2,
+    fontSize: type.bodySmall,
+    color: colors.textSecondary,
+  },
+  notice: {
+    marginTop: spacing.xl,
+    padding: spacing.lg,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: '#ffcaca',
+    borderColor: colors.border,
   },
   noticeText: {
-    color: '#991b1b',
-    fontWeight: '600',
+    color: colors.textSecondary,
+    fontSize: type.bodySmall,
+    lineHeight: 20,
+    textAlign: 'center',
   },
 });

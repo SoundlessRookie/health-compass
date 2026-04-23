@@ -7,13 +7,15 @@ import {
   Pressable,
   ScrollView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Slider from '@react-native-community/slider';
+import { Ionicons } from '@expo/vector-icons';
 import { saveEntry } from '../storage/storage';
 import { colors, radius, spacing, type } from '../theme/tokens';
-import Card from '../components/ui/Card';
-import PrimaryButton from '../components/ui/PrimaryButton';
+import Button from '../components/ui/Button';
+import Stepper from '../components/ui/Stepper';
 
-const feelingOptions = [
+const feelings = [
   'Calm',
   'Anxious',
   'Overwhelmed',
@@ -26,7 +28,7 @@ const feelingOptions = [
   'Motivated',
 ];
 
-const contextOptions = [
+const contexts = [
   'Work/School',
   'Relationships',
   'Health',
@@ -36,14 +38,39 @@ const contextOptions = [
   'Unknown',
 ];
 
-const trendOptions = ['Better', 'Same', 'Worse'];
+const trends = ['Better', 'Same', 'Worse'];
+
+function Chip({ label, active, onPress }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={[styles.chip, active && styles.chipActive]}
+    >
+      <Text style={[styles.chipText, active && styles.chipTextActive]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function TrendChip({ label, active, onPress }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={[styles.trend, active && styles.trendActive]}
+    >
+      <Text style={[styles.trendText, active && styles.trendTextActive]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
 
 export default function CheckInScreen({ navigation }) {
   const [step, setStep] = useState(1);
   const [primaryFeeling, setPrimaryFeeling] = useState('');
   const [customFeeling, setCustomFeeling] = useState('');
   const [feelingIntensity, setFeelingIntensity] = useState(5);
-
   const [stress, setStress] = useState(5);
   const [energy, setEnergy] = useState(5);
   const [sleepQuality, setSleepQuality] = useState(5);
@@ -53,11 +80,9 @@ export default function CheckInScreen({ navigation }) {
   const [stressTrend, setStressTrend] = useState('Same');
   const [energyTrend, setEnergyTrend] = useState('Same');
   const [sleepTrend, setSleepTrend] = useState('Same');
-
   const [impactLevel, setImpactLevel] = useState(5);
   const [contextTags, setContextTags] = useState([]);
   const [crisisFlag, setCrisisFlag] = useState(false);
-
   const [sleepHours, setSleepHours] = useState('8');
   const [steps, setSteps] = useState('5000');
   const [waterIntake, setWaterIntake] = useState('6');
@@ -65,16 +90,13 @@ export default function CheckInScreen({ navigation }) {
   const [error, setError] = useState('');
 
   const handleSave = async () => {
-    const selectedFeeling = customFeeling.trim() || primaryFeeling;
-
-    if (!selectedFeeling) {
-      setError('Add how you feel first.');
+    const selected = customFeeling.trim() || primaryFeeling;
+    if (!selected) {
+      setError('Pick or type how you feel first.');
       return;
     }
-
     const entry = {
-      // ##Functional requirement 4: daily check-in includes mood/stress/energy/sleep quality.
-      mood: selectedFeeling,
+      mood: selected,
       primaryFeeling,
       customFeeling: customFeeling.trim(),
       feelingIntensity,
@@ -90,7 +112,6 @@ export default function CheckInScreen({ navigation }) {
       impactLevel,
       contextTags,
       crisisFlag,
-      // ##Functional requirement 9: manual physical metrics for users without wearables.
       sleepHours: Number(sleepHours) || 0,
       steps: Number(steps) || 0,
       waterIntake: Number(waterIntake) || 0,
@@ -102,432 +123,510 @@ export default function CheckInScreen({ navigation }) {
         minute: '2-digit',
       }),
     };
-
     await saveEntry(entry);
     navigation.goBack();
   };
 
-  const toggleContextTag = (tag) => {
+  const toggleContext = (tag) => {
     setContextTags((prev) =>
-      prev.includes(tag)
-        ? prev.filter((value) => value !== tag)
-        : [...prev, tag]
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
     );
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Daily Check-In</Text>
-      <Text style={styles.subtitle}>Step {step} of 3</Text>
+    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+      <View style={styles.topBar}>
+        <Pressable
+          onPress={() => navigation.goBack()}
+          style={styles.back}
+          hitSlop={12}
+        >
+          <Ionicons name="close" size={26} color={colors.text} />
+        </Pressable>
+        <Text style={styles.topTitle}>Daily check-in</Text>
+        <View style={{ width: 26 }} />
+      </View>
 
-      {step === 1 ? (
-        <Card>
-          <Text style={styles.label}>How are you feeling?</Text>
-          <Text style={styles.helper}>
-            Pick a feeling or type your own.
-          </Text>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Stepper current={step} total={3} />
 
-          <View style={styles.pillRow}>
-            {feelingOptions.map((feeling) => (
-              <Pressable
-                key={feeling}
-                onPress={() => {
-                  setPrimaryFeeling(feeling);
-                  setError('');
-                }}
-                style={[
-                  styles.chip,
-                  primaryFeeling === feeling && styles.selected,
-                ]}
+        {step === 1 ? (
+          <>
+            <Text style={styles.stepTitle}>How are you feeling?</Text>
+            <Text style={styles.stepSub}>
+              Choose one or type your own.
+            </Text>
+
+            <View style={styles.chipRow}>
+              {feelings.map((f) => (
+                <Chip
+                  key={f}
+                  label={f}
+                  active={primaryFeeling === f}
+                  onPress={() => {
+                    setPrimaryFeeling(f);
+                    setError('');
+                  }}
+                />
+              ))}
+            </View>
+
+            <Text style={styles.fieldLabel}>Or write your own</Text>
+            <TextInput
+              value={customFeeling}
+              onChangeText={(v) => {
+                setCustomFeeling(v);
+                setError('');
+              }}
+              style={styles.input}
+              placeholder="e.g. drained but hopeful"
+              placeholderTextColor={colors.textMuted}
+            />
+
+            <Text style={styles.fieldLabel}>
+              Intensity · {feelingIntensity}/10
+            </Text>
+            <Slider
+              style={styles.slider}
+              minimumValue={0}
+              maximumValue={10}
+              step={1}
+              value={feelingIntensity}
+              onValueChange={setFeelingIntensity}
+              minimumTrackTintColor={colors.primary}
+              maximumTrackTintColor={colors.border}
+              thumbTintColor={colors.primary}
+            />
+
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+          </>
+        ) : null}
+
+        {step === 2 ? (
+          <>
+            <Text style={styles.stepTitle}>Body & mind signals</Text>
+            <Text style={styles.stepSub}>
+              How are you doing physically today?
+            </Text>
+
+            <View style={styles.metricBlock}>
+              <Text style={styles.fieldLabel}>Stress · {stress}/10</Text>
+              <Text style={styles.helper}>0 none · 10 extreme</Text>
+              <Slider
+                style={styles.slider}
+                minimumValue={0}
+                maximumValue={10}
+                step={1}
+                value={stress}
+                onValueChange={setStress}
+                minimumTrackTintColor={colors.primary}
+                maximumTrackTintColor={colors.border}
+                thumbTintColor={colors.primary}
+              />
+              <View style={styles.chipRow}>
+                {['Restless', 'Pressured', 'Grounded'].map((t) => (
+                  <Chip
+                    key={t}
+                    label={t}
+                    active={stressTag === t}
+                    onPress={() => setStressTag(t)}
+                  />
+                ))}
+              </View>
+              <View style={styles.trendRow}>
+                {trends.map((t) => (
+                  <TrendChip
+                    key={t}
+                    label={t}
+                    active={stressTrend === t}
+                    onPress={() => setStressTrend(t)}
+                  />
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.metricBlock}>
+              <Text style={styles.fieldLabel}>Energy · {energy}/10</Text>
+              <Text style={styles.helper}>0 depleted · 10 energized</Text>
+              <Slider
+                style={styles.slider}
+                minimumValue={0}
+                maximumValue={10}
+                step={1}
+                value={energy}
+                onValueChange={setEnergy}
+                minimumTrackTintColor={colors.primary}
+                maximumTrackTintColor={colors.border}
+                thumbTintColor={colors.primary}
+              />
+              <View style={styles.chipRow}>
+                {['Focused', 'Fatigued', 'Wired'].map((t) => (
+                  <Chip
+                    key={t}
+                    label={t}
+                    active={energyTag === t}
+                    onPress={() => setEnergyTag(t)}
+                  />
+                ))}
+              </View>
+              <View style={styles.trendRow}>
+                {trends.map((t) => (
+                  <TrendChip
+                    key={t}
+                    label={t}
+                    active={energyTrend === t}
+                    onPress={() => setEnergyTrend(t)}
+                  />
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.metricBlock}>
+              <Text style={styles.fieldLabel}>
+                Sleep quality · {sleepQuality}/10
+              </Text>
+              <Text style={styles.helper}>0 very poor · 10 excellent</Text>
+              <Slider
+                style={styles.slider}
+                minimumValue={0}
+                maximumValue={10}
+                step={1}
+                value={sleepQuality}
+                onValueChange={setSleepQuality}
+                minimumTrackTintColor={colors.primary}
+                maximumTrackTintColor={colors.border}
+                thumbTintColor={colors.primary}
+              />
+              <View style={styles.chipRow}>
+                {['Rested', 'Restless', 'Interrupted'].map((t) => (
+                  <Chip
+                    key={t}
+                    label={t}
+                    active={sleepTag === t}
+                    onPress={() => setSleepTag(t)}
+                  />
+                ))}
+              </View>
+              <View style={styles.trendRow}>
+                {trends.map((t) => (
+                  <TrendChip
+                    key={t}
+                    label={t}
+                    active={sleepTrend === t}
+                    onPress={() => setSleepTrend(t)}
+                  />
+                ))}
+              </View>
+            </View>
+          </>
+        ) : null}
+
+        {step === 3 ? (
+          <>
+            <Text style={styles.stepTitle}>Context & habits</Text>
+            <Text style={styles.stepSub}>
+              A few more details and we're done.
+            </Text>
+
+            <Text style={styles.fieldLabel}>What influenced you?</Text>
+            <View style={styles.chipRow}>
+              {contexts.map((c) => (
+                <Chip
+                  key={c}
+                  label={c}
+                  active={contextTags.includes(c)}
+                  onPress={() => toggleContext(c)}
+                />
+              ))}
+            </View>
+
+            <Text style={styles.fieldLabel}>
+              Impact on your day · {impactLevel}/10
+            </Text>
+            <Slider
+              style={styles.slider}
+              minimumValue={0}
+              maximumValue={10}
+              step={1}
+              value={impactLevel}
+              onValueChange={setImpactLevel}
+              minimumTrackTintColor={colors.primary}
+              maximumTrackTintColor={colors.border}
+              thumbTintColor={colors.primary}
+            />
+
+            <Text style={styles.fieldLabel}>
+              Did you feel unsafe or in crisis today?
+            </Text>
+            <View style={styles.trendRow}>
+              <TrendChip
+                label="No"
+                active={!crisisFlag}
+                onPress={() => setCrisisFlag(false)}
+              />
+              <TrendChip
+                label="Yes"
+                active={crisisFlag}
+                onPress={() => setCrisisFlag(true)}
+              />
+            </View>
+
+            <View style={styles.numericRow}>
+              <View style={styles.numericField}>
+                <Text style={styles.fieldLabel}>Sleep hrs</Text>
+                <TextInput
+                  value={sleepHours}
+                  onChangeText={setSleepHours}
+                  keyboardType="numeric"
+                  style={styles.input}
+                  placeholder="8"
+                  placeholderTextColor={colors.textMuted}
+                />
+              </View>
+              <View
+                style={[styles.numericField, { marginLeft: spacing.md }]}
               >
-                <Text style={styles.chipText}>{feeling}</Text>
-              </Pressable>
-            ))}
-          </View>
+                <Text style={styles.fieldLabel}>Steps</Text>
+                <TextInput
+                  value={steps}
+                  onChangeText={setSteps}
+                  keyboardType="numeric"
+                  style={styles.input}
+                  placeholder="5000"
+                  placeholderTextColor={colors.textMuted}
+                />
+              </View>
+              <View
+                style={[styles.numericField, { marginLeft: spacing.md }]}
+              >
+                <Text style={styles.fieldLabel}>Water</Text>
+                <TextInput
+                  value={waterIntake}
+                  onChangeText={setWaterIntake}
+                  keyboardType="numeric"
+                  style={styles.input}
+                  placeholder="6"
+                  placeholderTextColor={colors.textMuted}
+                />
+              </View>
+            </View>
 
-          <Text style={[styles.label, styles.inputLabel]}>
-            Custom feeling
-          </Text>
-          <TextInput
-            value={customFeeling}
-            onChangeText={(value) => {
-              setCustomFeeling(value);
-              setError('');
-            }}
-            style={styles.input}
-            placeholder="Example: drained but optimistic"
-            placeholderTextColor={colors.textMuted}
-          />
+            <Text style={styles.fieldLabel}>Notes (optional)</Text>
+            <TextInput
+              value={notes}
+              onChangeText={setNotes}
+              placeholder="What influenced your mood today?"
+              placeholderTextColor={colors.textMuted}
+              multiline
+              numberOfLines={4}
+              textAlignVertical="top"
+              style={[styles.input, styles.textarea]}
+            />
+          </>
+        ) : null}
+      </ScrollView>
 
-          <Text style={styles.label}>Feeling Intensity: {feelingIntensity}/10</Text>
-          <Slider
-            style={styles.slider}
-            minimumValue={0}
-            maximumValue={10}
-            step={1}
-            value={feelingIntensity}
-            onValueChange={setFeelingIntensity}
-            minimumTrackTintColor={colors.primary}
-            thumbTintColor={colors.primary}
-          />
+      <View style={styles.footer}>
+        {step > 1 ? (
+          <Pressable
+            onPress={() => setStep(step - 1)}
+            style={styles.backBtn}
+            hitSlop={8}
+          >
+            <Ionicons name="chevron-back" size={18} color={colors.text} />
+            <Text style={styles.backBtnText}>Back</Text>
+          </Pressable>
+        ) : (
+          <View style={styles.backBtn} />
+        )}
 
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-          <PrimaryButton
-            title="Next"
+        {step < 3 ? (
+          <Button
+            title="Continue"
             onPress={() => {
-              if (!customFeeling.trim() && !primaryFeeling) {
-                setError('Pick or enter a feeling to continue.');
+              if (
+                step === 1 &&
+                !customFeeling.trim() &&
+                !primaryFeeling
+              ) {
+                setError('Pick or type a feeling to continue.');
                 return;
               }
-              setStep(2);
+              setStep(step + 1);
             }}
+            fullWidth={false}
+            style={styles.nextBtn}
           />
-        </Card>
-      ) : null}
-
-      {step === 2 ? (
-        <Card>
-          <Text style={styles.label}>Stress Level: {stress}/10</Text>
-          <Text style={styles.helper}>0 none • 5 manageable • 10 extreme</Text>
-          <Slider
-            style={styles.slider}
-            minimumValue={0}
-            maximumValue={10}
-            step={1}
-            value={stress}
-            onValueChange={setStress}
-            minimumTrackTintColor={colors.primary}
-            thumbTintColor={colors.primary}
+        ) : (
+          <Button
+            title="Save check-in"
+            onPress={handleSave}
+            fullWidth={false}
+            style={styles.nextBtn}
           />
-          <View style={styles.pillRow}>
-            {['Restless', 'Pressured', 'Grounded'].map((tag) => (
-              <Pressable
-                key={tag}
-                onPress={() => setStressTag(tag)}
-                style={[
-                  styles.chip,
-                  stressTag === tag && styles.selected,
-                ]}
-              >
-                <Text style={styles.chipText}>{tag}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={styles.trendRow}>
-            {trendOptions.map((option) => (
-              <Pressable
-                key={option}
-                onPress={() => setStressTrend(option)}
-                style={[
-                  styles.trend,
-                  stressTrend === option && styles.selected,
-                ]}
-              >
-                <Text style={styles.chipText}>{option}</Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <Text style={styles.label}>Energy Level: {energy}/10</Text>
-          <Text style={styles.helper}>0 depleted • 5 okay • 10 energized</Text>
-          <Slider
-            style={styles.slider}
-            minimumValue={0}
-            maximumValue={10}
-            step={1}
-            value={energy}
-            onValueChange={setEnergy}
-            minimumTrackTintColor={colors.primary}
-            thumbTintColor={colors.primary}
-          />
-          <View style={styles.pillRow}>
-            {['Focused', 'Fatigued', 'Wired'].map((tag) => (
-              <Pressable
-                key={tag}
-                onPress={() => setEnergyTag(tag)}
-                style={[
-                  styles.chip,
-                  energyTag === tag && styles.selected,
-                ]}
-              >
-                <Text style={styles.chipText}>{tag}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={styles.trendRow}>
-            {trendOptions.map((option) => (
-              <Pressable
-                key={option}
-                onPress={() => setEnergyTrend(option)}
-                style={[
-                  styles.trend,
-                  energyTrend === option && styles.selected,
-                ]}
-              >
-                <Text style={styles.chipText}>{option}</Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <Text style={styles.label}>Sleep Quality: {sleepQuality}/10</Text>
-          <Text style={styles.helper}>0 very poor • 5 average • 10 excellent</Text>
-          <Slider
-            style={styles.slider}
-            minimumValue={0}
-            maximumValue={10}
-            step={1}
-            value={sleepQuality}
-            onValueChange={setSleepQuality}
-            minimumTrackTintColor={colors.primary}
-            thumbTintColor={colors.primary}
-          />
-          <View style={styles.pillRow}>
-            {['Rested', 'Restless', 'Interrupted'].map((tag) => (
-              <Pressable
-                key={tag}
-                onPress={() => setSleepTag(tag)}
-                style={[
-                  styles.chip,
-                  sleepTag === tag && styles.selected,
-                ]}
-              >
-                <Text style={styles.chipText}>{tag}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={styles.trendRow}>
-            {trendOptions.map((option) => (
-              <Pressable
-                key={option}
-                onPress={() => setSleepTrend(option)}
-                style={[
-                  styles.trend,
-                  sleepTrend === option && styles.selected,
-                ]}
-              >
-                <Text style={styles.chipText}>{option}</Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <PrimaryButton
-            title="Back"
-            onPress={() => setStep(1)}
-            style={styles.secondary}
-          />
-          <PrimaryButton title="Next" onPress={() => setStep(3)} />
-        </Card>
-      ) : null}
-
-      {step === 3 ? (
-        <Card>
-          <Text style={styles.label}>What affected you most today?</Text>
-          <View style={styles.pillRow}>
-            {contextOptions.map((tag) => (
-              <Pressable
-                key={tag}
-                onPress={() => toggleContextTag(tag)}
-                style={[
-                  styles.chip,
-                  contextTags.includes(tag) && styles.selected,
-                ]}
-              >
-                <Text style={styles.chipText}>{tag}</Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <Text style={styles.label}>Impact on your day: {impactLevel}/10</Text>
-          <Slider
-            style={styles.slider}
-            minimumValue={0}
-            maximumValue={10}
-            step={1}
-            value={impactLevel}
-            onValueChange={setImpactLevel}
-            minimumTrackTintColor={colors.primary}
-            thumbTintColor={colors.primary}
-          />
-
-          <Text style={styles.label}>Did you feel unsafe or in crisis today?</Text>
-          <View style={styles.trendRow}>
-            <Pressable
-              onPress={() => setCrisisFlag(false)}
-              style={[styles.trend, !crisisFlag && styles.selected]}
-            >
-              <Text style={styles.chipText}>No</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => setCrisisFlag(true)}
-              style={[styles.trend, crisisFlag && styles.selected]}
-            >
-              <Text style={styles.chipText}>Yes</Text>
-            </Pressable>
-          </View>
-
-          <Text style={styles.label}>Sleep Hours (manual)</Text>
-          <TextInput
-            value={sleepHours}
-            onChangeText={setSleepHours}
-            keyboardType="numeric"
-            style={styles.input}
-            placeholder="8"
-            placeholderTextColor={colors.textMuted}
-          />
-
-          <Text style={styles.label}>Steps (manual)</Text>
-          <TextInput
-            value={steps}
-            onChangeText={setSteps}
-            keyboardType="numeric"
-            style={styles.input}
-            placeholder="5000"
-            placeholderTextColor={colors.textMuted}
-          />
-
-          <Text style={styles.label}>Water Cups (manual)</Text>
-          <TextInput
-            value={waterIntake}
-            onChangeText={setWaterIntake}
-            keyboardType="numeric"
-            style={styles.input}
-            placeholder="6"
-            placeholderTextColor={colors.textMuted}
-          />
-
-          <Text style={[styles.label, styles.notesLabel]}>Notes (optional)</Text>
-          <TextInput
-            value={notes}
-            onChangeText={setNotes}
-            placeholder="What influenced your mood today?"
-            multiline
-            numberOfLines={4}
-            textAlignVertical="top"
-            style={styles.notes}
-            placeholderTextColor={colors.textMuted}
-          />
-
-          <PrimaryButton
-            title="Back"
-            onPress={() => setStep(2)}
-            style={styles.secondary}
-          />
-          <PrimaryButton title="Save Entry" onPress={handleSave} />
-        </Card>
-      ) : null}
-    </ScrollView>
+        )}
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
+  root: { flex: 1, backgroundColor: colors.background },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
+  },
+  back: { padding: 4 },
+  topTitle: {
+    fontSize: type.body,
+    fontWeight: '600',
+    color: colors.text,
   },
   content: {
-    padding: spacing.lg,
-    paddingBottom: spacing.xl,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xxxl,
   },
-  title: {
+  stepTitle: {
     fontSize: type.title,
+    fontWeight: '700',
     color: colors.text,
-    fontWeight: '800',
+    letterSpacing: -0.5,
   },
-  subtitle: {
-    color: colors.primaryDark,
+  stepSub: {
     marginTop: spacing.xs,
     marginBottom: spacing.lg,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    fontSize: type.label,
-    fontWeight: '700',
-  },
-  label: {
-    marginBottom: spacing.xs,
     fontSize: type.body,
-    color: colors.text,
-    fontWeight: '700',
+    color: colors.textSecondary,
   },
-  helper: {
-    color: colors.textMuted,
+  fieldLabel: {
     fontSize: type.label,
-    marginTop: -2,
-    marginBottom: spacing.xs,
-  },
-  pillRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    color: colors.textSecondary,
+    fontWeight: '500',
+    marginTop: spacing.lg,
     marginBottom: spacing.sm,
   },
+  helper: {
+    marginTop: -spacing.xs,
+    marginBottom: spacing.sm,
+    fontSize: type.caption,
+    color: colors.textMuted,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
   chip: {
-    padding: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
-    marginRight: spacing.xs,
-    marginBottom: spacing.xs,
+    backgroundColor: colors.background,
+    marginRight: spacing.sm,
+    marginBottom: spacing.sm,
   },
-  selected: {
-    backgroundColor: '#ffe3db',
-    borderColor: '#ffbba9',
+  chipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   chipText: {
+    fontSize: type.bodySmall,
     color: colors.text,
+    fontWeight: '500',
+  },
+  chipTextActive: {
+    color: '#FFFFFF',
     fontWeight: '600',
-    fontSize: type.label,
   },
   trendRow: {
     flexDirection: 'row',
-    marginBottom: spacing.sm,
+    marginTop: spacing.sm,
   },
   trend: {
     flex: 1,
-    paddingVertical: spacing.xs,
     alignItems: 'center',
-    borderRadius: radius.pill,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
-    marginRight: spacing.xs,
+    backgroundColor: colors.background,
+    marginRight: spacing.sm,
   },
-  slider: {
-    width: '100%',
-    height: 40,
-    marginBottom: spacing.sm,
+  trendActive: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
   },
-  inputLabel: {
-    marginTop: spacing.xs,
+  trendText: {
+    fontSize: type.bodySmall,
+    color: colors.text,
+    fontWeight: '500',
   },
+  trendTextActive: {
+    color: colors.primary,
+    fontWeight: '600',
+  },
+  slider: { width: '100%', height: 40, marginBottom: spacing.sm },
   input: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.sm,
-    backgroundColor: '#ffffff',
-    padding: spacing.sm,
-    marginBottom: spacing.sm,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    fontSize: type.body,
     color: colors.text,
+    backgroundColor: colors.background,
   },
-  notesLabel: {
+  textarea: {
+    minHeight: 110,
+    textAlignVertical: 'top',
+  },
+  metricBlock: {
+    marginTop: spacing.lg,
+    paddingTop: spacing.lg,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  numericRow: {
+    flexDirection: 'row',
     marginTop: spacing.sm,
   },
-  notes: {
-    minHeight: 100,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.sm,
-    backgroundColor: '#ffffff',
-    padding: spacing.sm,
-    color: colors.text,
-    marginBottom: spacing.sm,
-  },
-  secondary: {
-    backgroundColor: colors.primaryDark,
-    marginBottom: spacing.sm,
-  },
+  numericField: { flex: 1 },
   error: {
+    marginTop: spacing.md,
+    fontSize: type.bodySmall,
     color: colors.danger,
-    textAlign: 'center',
-    marginBottom: spacing.sm,
+  },
+  footer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: spacing.lg,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    backgroundColor: colors.background,
+  },
+  backBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    minWidth: 90,
+  },
+  backBtnText: {
+    marginLeft: 2,
+    fontSize: type.body,
+    color: colors.text,
+    fontWeight: '500',
+  },
+  nextBtn: {
+    paddingHorizontal: spacing.xl,
   },
 });

@@ -9,11 +9,11 @@ export default function SectionTitle({ children, style }) {
 const styles = StyleSheet.create({
   title: {
     fontSize: type.label,
-    fontWeight: '700',
-    color: colors.primaryDark,
-    marginTop: spacing.lg,
-    marginBottom: spacing.sm,
+    fontWeight: '600',
+    color: colors.textMuted,
+    marginTop: spacing.xl,
+    marginBottom: spacing.md,
     textTransform: 'uppercase',
-    letterSpacing: 1,
+    letterSpacing: 0.8,
   },
 });

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, Text, StyleSheet } from 'react-native';
-import { colors, radius, spacing } from '../../theme/tokens';
+import { colors, radius, spacing, type } from '../../theme/tokens';
 
 export default function Pill({ label, active, onPress }) {
   return (
@@ -18,11 +18,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.pill,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    marginRight: spacing.xs,
-    marginBottom: spacing.xs,
-    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    marginRight: spacing.sm,
+    marginBottom: spacing.sm,
+    backgroundColor: colors.background,
   },
   pillActive: {
     backgroundColor: colors.primary,
@@ -30,11 +30,11 @@ const styles = StyleSheet.create({
   },
   text: {
     color: colors.text,
-    fontSize: 12,
-    letterSpacing: 0.3,
-    fontWeight: '600',
+    fontSize: type.bodySmall,
+    fontWeight: '500',
   },
   textActive: {
-    color: '#fffaf3',
+    color: '#FFFFFF',
+    fontWeight: '600',
   },
 });

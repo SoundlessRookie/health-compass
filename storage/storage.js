@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const USERS_KEY = '@users';
 const SESSION_KEY = '@session';
 const REMINDER_KEY = '@reminder_settings';
+const THEME_KEY = '@theme_scheme';
 
 const ensureEntryShape = (entry) => {
   const createdAt = entry.createdAt || new Date().toISOString();
@@ -60,6 +61,21 @@ const getUserProfileKey = async () => {
 const getUserJournalKey = async () => {
   const username = await getUserName();
   return `@journal_${username}`;
+};
+
+const getUserCoachKey = async () => {
+  const username = await getUserName();
+  return `@coach_${username}`;
+};
+
+const getUserWeekReviewKey = async () => {
+  const username = await getUserName();
+  return `@week_review_${username}`;
+};
+
+const getUserOnboardingKey = async () => {
+  const username = await getUserName();
+  return `@onboarded_${username}`;
 };
 
 // ---------- USER MANAGEMENT ----------
@@ -189,6 +205,104 @@ export const saveJournalEntry = async (content) => {
   await AsyncStorage.setItem(key, JSON.stringify(next));
 };
 
+// ---------- COACH CONVERSATION ----------
+// Persists the most recent AI-coach chat so users can pick up where they left off.
+// Capped to keep AsyncStorage small and Claude context windows reasonable.
+
+const COACH_HISTORY_CAP = 50;
+
+export const getCoachConversation = async () => {
+  const key = await getUserCoachKey();
+  const raw = await AsyncStorage.getItem(key);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+export const saveCoachConversation = async (messages) => {
+  const key = await getUserCoachKey();
+  const clean = (Array.isArray(messages) ? messages : [])
+    .filter((m) => m && !m.error && (m.role === 'user' || m.role === 'assistant'))
+    .slice(-COACH_HISTORY_CAP)
+    .map((m) => ({ role: m.role, content: String(m.content || '') }));
+  await AsyncStorage.setItem(key, JSON.stringify(clean));
+};
+
+export const clearCoachConversation = async () => {
+  const key = await getUserCoachKey();
+  await AsyncStorage.removeItem(key);
+};
+
+// ---------- WEEK IN REVIEW CACHE ----------
+// Caches the most recent Claude-generated week-in-review so the dashboard
+// can render it instantly on load instead of burning an API call every time.
+// Stored as { bullets, raw, generatedAt } — no TTL, user refreshes manually.
+
+export const getWeekReviewCache = async () => {
+  const key = await getUserWeekReviewKey();
+  const raw = await AsyncStorage.getItem(key);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+};
+
+export const saveWeekReviewCache = async (review) => {
+  const key = await getUserWeekReviewKey();
+  await AsyncStorage.setItem(key, JSON.stringify(review));
+};
+
+export const clearWeekReviewCache = async () => {
+  const key = await getUserWeekReviewKey();
+  await AsyncStorage.removeItem(key);
+};
+
+// ---------- ONBOARDING FLAG ----------
+// Per-user one-time flag so each account sees the welcome tour exactly once.
+// Users can replay it from Profile → "Replay welcome tour".
+
+export const hasCompletedOnboarding = async () => {
+  const key = await getUserOnboardingKey();
+  const raw = await AsyncStorage.getItem(key);
+  return raw === 'true';
+};
+
+export const setOnboardingCompleted = async (completed = true) => {
+  const key = await getUserOnboardingKey();
+  if (completed) {
+    await AsyncStorage.setItem(key, 'true');
+  } else {
+    await AsyncStorage.removeItem(key);
+  }
+};
+
+// ---------- BULK DATA CONTROLS ----------
+// Removes ALL data for the currently signed-in user: check-ins, journal,
+// coach conversation, and profile. Does not delete the account itself.
+// Account + password removal is handled separately so that signing back in
+// still works if the user only meant to wipe their tracked data.
+
+export const clearAllUserData = async () => {
+  const entriesKey = await getUserEntriesKey();
+  const journalKey = await getUserJournalKey();
+  const coachKey = await getUserCoachKey();
+  const profileKey = await getUserProfileKey();
+  const weekReviewKey = await getUserWeekReviewKey();
+  await AsyncStorage.multiRemove([
+    entriesKey,
+    journalKey,
+    coachKey,
+    profileKey,
+    weekReviewKey,
+  ]);
+};
+
 // ---------- REMINDERS ----------
 
 export const getReminderSettings = async () => {
@@ -201,4 +315,18 @@ export const getReminderSettings = async () => {
 
 export const setReminderSettings = async (settings) => {
   await AsyncStorage.setItem(REMINDER_KEY, JSON.stringify(settings));
+};
+
+// ---------- THEME ----------
+// Device-wide (not per-user) so the whole device runs the same look. Valid
+// values: 'light' | 'dark'. Defaults to 'light' when unset.
+
+export const getThemeScheme = async () => {
+  const raw = await AsyncStorage.getItem(THEME_KEY);
+  return raw === 'dark' ? 'dark' : 'light';
+};
+
+export const setThemeScheme = async (scheme) => {
+  const value = scheme === 'dark' ? 'dark' : 'light';
+  await AsyncStorage.setItem(THEME_KEY, value);
 };
