@@ -118,17 +118,17 @@ This separation means each screen stays focused on UI and local state, and every
 
 | # | Requirement | Location |
 |---|---|---|
-| 4 | Energy and sleep quality in daily check-in | `storage/storage.js` → `ensureEntryShape()` |
-| 9 | Manual physical-metric entry (sleep hours, steps, water) | `storage/storage.js` → `ensureEntryShape()` |
-| — | AI-powered wellness coaching | `services/coach.js` → `sendToCoach()` |
-| — | Crisis resources and safety net | `screens/CrisisSupportScreen.js` + `services/safety.js` → `isCrisisMessage()` |
-| — | Reflective journaling with AI prompts | `screens/JournalScreen.js` + `services/coach.js` → `generateJournalPrompt()` |
-| — | Weekly AI insights | `services/coach.js` → `generateWeekReview()` |
-| — | Data export | `screens/ProfileScreen.js` → `handleExportCsv()`, `handleExportJson()` |
-| — | Daily reminder notifications | `services/reminders.js` → `scheduleDailyReminder()` |
-| — | Local-only persistence | `storage/storage.js` (all operations) |
-| — | Onboarding walkthrough | `screens/OnboardingScreen.js`, gated by `hasCompletedOnboarding()` |
-| — | Light and dark themes | `theme/tokens.js` → `applyColorScheme()` |
+| 1 | Energy and sleep quality in daily check-in | `storage/storage.js` → `ensureEntryShape()` |
+| 2 | Manual physical-metric entry (sleep hours, steps, water) | `storage/storage.js` → `ensureEntryShape()` |
+| 3 | AI-powered wellness coaching | `services/coach.js` → `sendToCoach()` |
+| 4 | Crisis resources and safety net | `screens/CrisisSupportScreen.js` + `services/safety.js` → `isCrisisMessage()` |
+| 5 | Reflective journaling with AI prompts | `screens/JournalScreen.js` + `services/coach.js` → `generateJournalPrompt()` |
+| 6 | Weekly AI insights | `services/coach.js` → `generateWeekReview()` |
+| 7 | Data export | `screens/ProfileScreen.js` → `handleExportCsv()`, `handleExportJson()` |
+| 8 | Daily reminder notifications | `services/reminders.js` → `scheduleDailyReminder()` |
+| 9 | Local-only persistence | `storage/storage.js` (all operations) |
+| 10 | Onboarding walkthrough | `screens/OnboardingScreen.js`, gated by `hasCompletedOnboarding()` |
+| 11 | Light and dark themes | `theme/tokens.js` → `applyColorScheme()` |
 
 ## Known limitations
 
